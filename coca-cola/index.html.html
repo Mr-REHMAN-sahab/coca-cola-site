@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coca‑Cola — The Anatomy of a Pour & Ordering Experience</title>
+
+<!-- Google Fonts & Tailwind CSS -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cabinet+Grotesk:wght@800;900&family=Manrope:wght@200;300;400;600;800&family=Plus+Jakarta+Sans:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- GSAP & ScrollTrigger -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<style>
+  :root {
+    --black: #070403;
+    --ink: #0a0605;
+    --coke-red: #e30613;
+    --coke-red-glow: rgba(227, 6, 19, 0.6);
+    --coke-red-dim: #8f0c0c;
+    --ember: #ff7a3d;
+    --cream: #f6ecd9;
+    --fog: rgba(255, 255, 255, 0.04);
+    --line: rgba(246, 236, 217, 0.12);
+    --mono: 'Space Mono', monospace;
+    --disp: 'Anton', sans-serif;
+    --body: 'Manrope', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--black); color: var(--cream); font-family: var(--body); overflow-x: hidden; }
+  ::selection { background: var(--coke-red); color: #fff; }
+
+  .font-heading { font-family: 'Cabinet Grotesk', sans-serif; }
+
+  /* Background Grain */
+  .grain {
+    position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; width: 100%; z-index: 50; display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 6%; backdrop-filter: blur(12px); background: linear-gradient(180deg, rgba(7,4,3,.95), transparent);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .wordmark {
+    font-family: var(--disp); font-size: 1.5rem; letter-spacing: .08em; color: var(--coke-red);
+    text-shadow: 0 0 20px var(--coke-red-glow), 0 0 40px var(--coke-red);
+  }
+  .navlinks { display: flex; gap: 32px; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(246,236,217,.6); align-items: center; }
+  .navlinks a { color: inherit; text-decoration: none; position: relative; transition: color .25s; }
+  .navlinks a:hover { color: var(--cream); }
+  .navlinks a::after { content: ''; position: absolute; left: 0; bottom: -6px; width: 0; height: 2px; background: var(--ember); transition: width .3s; }
+  .navlinks a:hover::after { width: 100%; }
+
+  .cart-btn-trigger {
+    background: var(--coke-red); color: white; padding: 8px 18px; border-radius: 99px;
+    font-family: var(--mono); font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,0.2);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .cart-btn-trigger:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--coke-red-glow); }
+
+  .scroll-progress {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 100;
+    background: linear-gradient(90deg, var(--coke-red), var(--ember), #fff); box-shadow: 0 0 12px var(--ember);
+  }
+
+  /* PRELOADER */
+  .preloader {
+    position: fixed; inset: 0; z-index: 200; background: var(--black);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    transition: opacity .7s ease, visibility .7s ease;
+  }
+  .preloader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .preloader-logo { font-family: var(--disp); font-size: 2rem; letter-spacing: .1em; color: var(--coke-red); text-shadow: 0 0 25px var(--coke-red); }
+  .preloader-bar { width: 180px; height: 2px; background: rgba(255,255,255,.1); overflow: hidden; position: relative; }
+  .preloader-fill {
+    width: 0%; height: 100%; background: linear-gradient(90deg, var(--coke-red), var(--ember));
+    animation: preloaderFill 1.5s ease-in-out infinite;
+  }
+  @keyframes preloaderFill { 0%{width:0%; margin-left:0%;} 50%{width:60%; margin-left:20%;} 100%{width:0%; margin-left:100%;} }
+  .preloader-cap { font-family: var(--mono); font-size: .65rem; letter-spacing: .25em; color: rgba(246,236,217,.5); text-transform: uppercase; }
+
+  /* HERO */
+  .hero {
+    position: relative; width: 100vw; height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; overflow: hidden; background: var(--black);
+    perspective: 1000px;
+  }
+  #hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  .hero-scrim {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(7,4,3,.85) 80%),
+                linear-gradient(180deg, rgba(7,4,3,.6) 0%, transparent 30%, transparent 70%, rgba(7,4,3,1) 100%);
+  }
+  .hero-content { position: relative; z-index: 6; transform-style: preserve-3d; }
+  .hero-eyebrow {
+    font-family: var(--mono); font-size: .75rem; letter-spacing: .4em;
+    text-transform: uppercase; color: var(--ember); display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 26px;
+    text-shadow: 0 0 10px rgba(255,122,61,.4);
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after { content: ''; width: 35px; height: 1px; background: linear-gradient(90deg, transparent, var(--ember)); }
+  .hero-eyebrow::after { background: linear-gradient(90deg, var(--ember), transparent); }
+  
+  .hero-title {
+    font-family: var(--disp); text-transform: uppercase; line-height: .85;
+    font-size: clamp(3.8rem, 12vw, 10.5rem); letter-spacing: -0.01em;
+  }
+  .hero-title .row { display: block; overflow: hidden; }
+  .hero-title .row span { display: inline-block; transform: translateY(110%); }
+  .hero-title .row:nth-child(2) {
+    background: linear-gradient(120deg, #ffffff 10%, var(--cream) 30%, var(--ember) 70%, var(--coke-red) 90%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 10px 25px rgba(227,6,19,.4));
+  }
+  .hero-sub { margin-top: 28px; max-width: 520px; font-weight: 300; color: rgba(246,236,217,.7); font-size: 1.05rem; opacity: 0; line-height: 1.6; margin-left: auto; margin-right: auto; }
+  .scroll-hint {
+    position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); z-index: 6;
+    font-family: var(--mono); font-size: .65rem; letter-spacing: .3em; text-transform: uppercase;
+    color: rgba(246,236,217,.5); display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .scroll-hint i {
+    width: 2px; height: 38px; background: linear-gradient(180deg, var(--ember), transparent); display: block;
+    animation: hintPulse 2s infinite; border-radius: 2px;
+  }
+  @keyframes hintPulse { 0%,100%{opacity:.2; transform:scaleY(0.8);} 50%{opacity:1; transform:scaleY(1.1);} }
+
+  /* CAN ANIMATION */
+  .can-container { perspective: 1000px; }
+  .can-img { filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.8)); }
+  .glow-bg-can { background: radial-gradient(circle at 50% 50%, rgba(227, 6, 19, 0.25), transparent 70%); }
+
+  /* SECTION SHELL */
+  section { position: relative; z-index: 5; }
+  .eyebrow-tag {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .3em; text-transform: uppercase;
+    color: var(--ember); margin-bottom: 20px; display: flex; align-items: center; gap: 12px;
+  }
+  .eyebrow-tag::before { content: ''; width: 30px; height: 1px; background: var(--ember); }
+
+  /* STORE / ORDERS SECTION */
+  .order-section {
+    padding: 120px 8% 80px; background: var(--black); border-top: 1px solid var(--line);
+  }
+  .product-card {
+    border: 1px solid var(--line); background: rgba(255,255,255,0.02); border-radius: 12px;
+    padding: 24px; transition: all 0.3s ease; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .product-card:hover {
+    border-color: var(--coke-red); transform: translateY(-5px); box-shadow: 0 10px 30px rgba(227,6,19,0.25);
+  }
+  .product-tag {
+    font-family: var(--mono); font-size: 0.65rem; padding: 4px 8px; border-radius: 4px;
+    background: rgba(227,6,19,0.2); color: var(--ember); width: fit-content; text-transform: uppercase;
+  }
+
+  /* CART DRAWER & MODALS */
+  .cart-drawer {
+    position: fixed; top: 0; right: -420px; width: 100%; max-width: 400px; height: 100vh;
+    background: #0d0807; border-left: 1px solid var(--line); z-index: 150;
+    transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1); padding: 30px; display: flex; flex-direction: column;
+    box-shadow: -20px 0 50px rgba(0,0,0,0.8);
+  }
+  .cart-drawer.open { right: 0; }
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+  /* ANATOMY / POUR SECTION */
+  .pour-section { height: 360vh; background: var(--black); }
+  .pour-pin {
+    position: sticky; top: 0; height: 100vh; display: flex; align-items: center;
+    padding: 0 8%; gap: 6%; overflow: hidden;
+  }
+  .pour-text { flex: 0 0 42%; z-index: 6; }
+  .pour-text h2 {
+    font-family: var(--disp); text-transform: uppercase; font-size: clamp(2.4rem, 4.8vw, 3.8rem);
+    line-height: .95; margin-bottom: 28px; letter-spacing: .02em;
+    background: linear-gradient(180deg, #fff, var(--cream)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .pour-fact { border-left: 2px solid var(--line); padding-left: 24px; max-width: 440px; position: relative; transition: border-color .4s; }
+  .pour-fact.active { border-color: var(--coke-red); }
+  .pour-fact .fact-num { font-family: var(--mono); font-size: .75rem; color: var(--ember); letter-spacing: .15em; text-transform: uppercase; }
+  .pour-fact p { margin-top: 12px; font-weight: 300; color: rgba(246,236,217,.8); font-size: 1.05rem; line-height: 1.65; }
+  .fact-stage { display: none; }
+  .fact-stage.active { display: block; animation: fadeInFact .5s ease forwards; }
+  @keyframes fadeInFact { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  .glass-wrap { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; height: 75vh; }
+  .glass-glow-bg {
+    position: absolute; width: 260px; height: 400px; background: radial-gradient(circle, var(--coke-red-glow) 0%, transparent 70%);
+    opacity: 0; filter: blur(40px); transition: opacity .6s; pointer-events: none; z-index: 1;
+  }
+  .glass-svg { height: 100%; z-index: 2; filter: drop-shadow(0 20px 50px rgba(0,0,0,0.9)); }
+  .bubble-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .droplet-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+
+  /* TIMELINE */
+  .timeline-section { height: 420vh; background: var(--black); border-top: 1px solid var(--line); }
+  .timeline-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .timeline-head { padding: 0 8%; margin-bottom: 40px; }
+  .timeline-head h2 { font-family: var(--disp); text-transform: uppercase; font-size: clamp(2.4rem, 4.8vw, 3.8rem); }
+  .timeline-track { display: flex; gap: 4vw; padding: 0 8vw; width: max-content; will-change: transform; }
+  .tl-card {
+    width: min(75vw, 480px); flex-shrink: 0; border: 1px solid var(--line); background: rgba(255,255,255,0.02);
+    padding: 42px; border-radius: 4px; backdrop-filter: blur(10px); position: relative; overflow: hidden;
+    transition: border-color .3s, transform .3s;
+  }
+  .tl-card:hover { border-color: var(--ember); transform: translateY(-5px); }
+  .tl-card::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ember), transparent); opacity: 0; transition: opacity .3s;
+  }
+  .tl-card:hover::before { opacity: 1; }
+  .tl-year { font-family: var(--mono); font-size: .9rem; color: var(--ember); letter-spacing: .1em; font-weight: 700; }
+  .tl-card h3 { font-family: var(--disp); font-size: 2rem; text-transform: uppercase; margin: 14px 0 16px; line-height: 1; color: var(--cream); }
+  .tl-card p { font-weight: 300; color: rgba(246,236,217,.7); line-height: 1.65; font-size: .98rem; }
+
+  /* STATS */
+  .stats-section {
+    min-height: 85vh; padding: 140px 8%; background: var(--black); border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .stats-intro h2 { font-family: var(--disp); font-size: clamp(2.5rem, 6vw, 4.2rem); text-transform: uppercase; line-height: .95; max-width: 800px; }
+  .stats-intro h2 em { font-style: normal; color: var(--coke-red); text-shadow: 0 0 20px var(--coke-red-glow); }
+  .stats-grid { margin-top: 70px; display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .stat { background: var(--black); padding: 40px 30px; position: relative; overflow: hidden; transition: background .3s; }
+  .stat:hover { background: rgba(227,6,19,0.05); }
+  .stat-num { display: block; font-family: var(--mono); font-weight: 700; font-size: clamp(2.2rem, 4.5vw, 3.4rem); color: var(--cream); }
+  .stat-label { display: block; margin-top: 12px; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; color: rgba(246,236,217,.5); text-transform: uppercase; }
+
+  /* SOUND LAB */
+  .lab-section {
+    min-height: 100vh; padding: 140px 8%; background: var(--black); border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .lab-section h2 { font-family: var(--disp); text-transform: uppercase; font-size: clamp(2.5rem, 6vw, 4.2rem); }
+  .lab-section .sub { margin-top: 16px; max-width: 520px; color: rgba(246,236,217,.65); font-weight: 300; line-height: 1.6; }
+  .lab-grid { margin-top: 64px; display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; width: 100%; max-width: 1040px; }
+  .lab-card {
+    border: 1px solid var(--line); padding: 36px 28px; cursor: pointer; background: rgba(255,255,255,0.02);
+    transition: all .35s ease; text-align: left; position: relative; overflow: hidden; border-radius: 4px;
+  }
+  .lab-card:hover { border-color: var(--ember); transform: translateY(-6px); background: rgba(255,122,61,0.04); box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
+  .lab-card .icon { font-size: 2.2rem; filter: drop-shadow(0 0 10px rgba(255,255,255,0.2)); }
+  .lab-card h3 { font-family: var(--mono); font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; margin-top: 22px; color: var(--cream); }
+  .lab-card p { margin-top: 10px; font-size: .85rem; color: rgba(246,236,217,.55); font-weight: 300; line-height: 1.5; }
+  .wave { display: flex; align-items: flex-end; gap: 4px; height: 32px; margin-top: 24px; }
+  .wave i { width: 3px; background: var(--ember); border-radius: 2px; height: 3px; transition: height .08s ease; box-shadow: 0 0 6px var(--ember); }
+
+  .fizz-toggle {
+    margin-top: 50px; background: rgba(20,6,3,.8); border: 1px solid var(--line); color: var(--cream);
+    padding: 16px 32px; border-radius: 999px; font-family: var(--mono); font-size: .75rem; letter-spacing: .12em;
+    text-transform: uppercase; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: all .3s;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+  }
+  .fizz-toggle:hover { border-color: var(--ember); transform: scale(1.03); }
+  .fizz-toggle.on { background: rgba(227,6,19,.25); border-color: var(--coke-red); box-shadow: 0 0 25px var(--coke-red-glow); }
+  .fizz-toggle .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; transition: background .3s; }
+  .fizz-toggle.on .dot { background: var(--ember); box-shadow: 0 0 10px var(--ember); }
+
+  /* MARQUEE */
+  .marquee-section { padding: 60px 0; background: var(--black); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; }
+  .marquee-track { display: flex; width: max-content; animation: marqueeScroll 20s linear infinite; }
+  .marquee-track span {
+    font-family: var(--disp); font-size: clamp(2.5rem, 7vw, 5rem); text-transform: uppercase;
+    white-space: nowrap; padding-right: 30px; -webkit-text-stroke: 1px rgba(255,122,61,.4); color: transparent;
+    letter-spacing: .02em;
+  }
+  .marquee-track span:nth-child(even) { -webkit-text-stroke: 1px rgba(227,6,19,.5); }
+  @keyframes marqueeScroll { from{transform:translateX(0);} to{transform:translateX(-50%);} }
+
+  /* CTA */
+  .cta {
+    min-height: 90vh; padding: 0 8%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; background: radial-gradient(ellipse at 50% 45%, rgba(227,6,19,.28), transparent 70%), var(--black);
+  }
+  .cta h2 {
+    font-family: var(--disp); font-size: clamp(3rem, 10vw, 7.5rem); text-transform: uppercase;
+    background: linear-gradient(120deg, #fff, var(--cream) 30%, var(--ember) 60%, var(--coke-red));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    background-size: 200% 200%; animation: shine 6s ease-in-out infinite; filter: drop-shadow(0 15px 30px rgba(227,6,19,.3));
+  }
+  @keyframes shine { 0%,100%{background-position:0% 50%;} 50%{background-position:100% 50%;} }
+  .cta p { margin-top: 22px; max-width: 480px; color: rgba(246,236,217,.7); font-weight: 300; font-size: 1.05rem; }
+  .cta button {
+    margin-top: 42px; padding: 18px 48px; border: 1px solid var(--coke-red); border-radius: 999px;
+    background: var(--coke-red); color: #fff; font-family: var(--mono); font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; font-size: .8rem; cursor: pointer; box-shadow: 0 12px 35px rgba(227,6,19,.5);
+    transition: transform .3s, box-shadow .3s, background .3s;
+  }
+  .cta button:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 20px 45px rgba(227,6,19,.7); background: #f40d1a; }
+
+  footer {
+    text-align: center; padding: 40px 0 60px; font-family: var(--mono); font-size: .7rem; letter-spacing: .2em;
+    text-transform: uppercase; color: rgba(246,236,217,.3); background: var(--black);
+  }
+
+  @media(max-width:900px){
+    .pour-pin { flex-direction: column; padding-top: 100px; gap: 0; }
+    .pour-text { flex: none; }
+    .glass-wrap { height: 45vh; }
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .lab-grid { grid-template-columns: 1fr; }
+  }
+
+  /* 3D GALLERY */
+  .gallery-container {
+    position: relative; width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; perspective: 1000px;
+  }
+  .gallery-ring { position: relative; width: 260px; height: 360px; transform-style: preserve-3d; }
+  .card {
+    box-shadow: 0 15px 35px rgba(227, 6, 19, 0.4); position: absolute; width: 100%; height: 100%; border-radius: 16px;
+    overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); backface-visibility: visible; transition: filter 0.3s ease;
+  }
+  .card img { width: 100%; height: 100%; object-fit: contain; background: black; pointer-events: none; }
+  .card:hover { filter: brightness(1.2); }
+</style>
+</head>
+<body>
+
+<div class="preloader" id="preloader">
+  <div class="preloader-logo">COCA‑COLA</div>
+  <div class="preloader-bar"><div class="preloader-fill"></div></div>
+  <div class="preloader-cap">Chilling the experience</div>
+</div>
+
+<div class="scroll-progress" id="scroll-progress"></div>
+<div class="grain"></div>
+
+<!-- NAVIGATION -->
+<nav>
+  <div class="wordmark">COCA‑COLA</div>
+  <div class="navlinks">
+    <a href="#can-hero">Can Experience</a>
+    <a href="#store">Order Online</a>
+    <a href="#pour">Anatomy</a>
+    <a href="#timeline">Story</a>
+    <a href="#lab">Sound Lab</a>
+    <button class="cart-btn-trigger" onclick="toggleCart()">
+      🛒 CART (<span id="cart-count">0</span>)
+    </button>
+  </div>
+</nav>
+
+<!-- CART SLIDE-OUT DRAWER -->
+<div class="cart-drawer" id="cart-drawer">
+  <div class="flex justify-between items-center border-b border-white/10 pb-4 mb-4">
+    <h3 class="font-heading text-xl text-white font-bold">YOUR ORDER</h3>
+    <button onclick="toggleCart()" class="text-white/60 hover:text-white text-xl">&times;</button>
+  </div>
+  <div class="flex-1 overflow-y-auto space-y-4" id="cart-items">
+    <p class="text-white/40 text-sm italic py-8 text-center">Your cart is empty. Add some ice-cold Coca-Cola products!</p>
+  </div>
+  <div class="border-t border-white/10 pt-4 mt-auto">
+    <div class="flex justify-between text-lg font-bold text-white mb-4">
+      <span>Total:</span>
+      <span id="cart-total">$0.00</span>
+    </div>
+    <button onclick="openCheckout()" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg uppercase tracking-wider text-sm transition-all shadow-lg">
+      Proceed To Order
+    </button>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-overlay" id="checkout-modal">
+  <div class="bg-[#120b0a] border border-white/15 p-8 rounded-2xl max-w-lg w-full text-left relative">
+    <button onclick="closeCheckout()" class="absolute top-4 right-4 text-white/50 hover:text-white text-2xl">&times;</button>
+    <h2 class="font-heading text-2xl text-white font-black mb-2 uppercase">Complete Your Order</h2>
+    <p class="text-xs text-white/60 mb-6">Enter your details to finalize your Coca-Cola order delivery.</p>
+
+    <form id="order-form" onsubmit="handleCheckout(event)" class="space-y-4">
+      <div>
+        <label class="block text-xs font-mono uppercase text-white/70 mb-1">Full Name</label>
+        <input type="text" required placeholder="John Doe" class="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-red-500 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-mono uppercase text-white/70 mb-1">Delivery Address</label>
+        <input type="text" required placeholder="Street address, City, Zip" class="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-red-500 text-sm">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-mono uppercase text-white/70 mb-1">Temperature</label>
+          <select class="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-red-500 text-sm">
+            <option class="bg-black">Ice Cold (Chilled)</option>
+            <option class="bg-black">Room Temp</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-mono uppercase text-white/70 mb-1">Payment</label>
+          <select class="w-full bg-white/5 border border-white/10 rounded px-3 py-2 text-white focus:outline-none focus:border-red-500 text-sm">
+            <option class="bg-black">Credit Card</option>
+            <option class="bg-black">Cash on Delivery</option>
+          </select>
+        </div>
+      </div>
+      <div class="pt-4 border-t border-white/10 flex justify-between items-center">
+        <div>
+          <span class="block text-xs text-white/50">Total Payable</span>
+          <span class="text-xl font-bold text-white" id="modal-total">$0.00</span>
+        </div>
+        <button type="submit" class="px-6 py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg uppercase tracking-wider text-xs">
+          Confirm & Place Order
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="hero-sec">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-scrim"></div>
+  <div class="hero-content" id="hero-content">
+    <div class="hero-eyebrow">Real Magic, Real Science</div>
+    <h1 class="hero-title">
+      <span class="row"><span>Taste The</span></span>
+      <span class="row"><span>Feeling</span></span>
+    </h1>
+    <p class="hero-sub">Scroll to pour a glass — and experience the physics, history, and sensory craft behind every fizz.</p>
+  </div>
+  <div class="scroll-hint"><i></i>Scroll</div>
+</section>
+
+<!-- FLOATING CAN SECTION -->
+<section id="can-hero" class="relative min-h-screen flex flex-col justify-center items-center z-10 px-4 pt-20 border-t border-white/10">
+  <canvas id="fizzCanvas" class="absolute inset-0 pointer-events-none z-0 opacity-70"></canvas>
+  <div class="glow-bg-can absolute inset-0 pointer-events-none z-0"></div>
+
+  <h1 id="heroTitle" class="font-heading text-[12vw] font-black uppercase leading-none tracking-tight text-white/10 absolute select-none text-center pointer-events-none">
+    FEEL THE CHILL
+  </h1>
+
+  <div class="can-container relative my-12 cursor-pointer z-10">
+    <img id="can" src="images/images-removebg-preview.png" alt="Coca-Cola Realistic Can" class="can-img w-64 h-auto block" />
+  </div>
+
+  <p class="text-lg text-white/70 max-w-md text-center mb-6 z-10">
+    Unleash the iconic, crisp taste of Coca-Cola, designed to refresh your senses.
+  </p>
+  <a href="#store" class="px-8 py-3 rounded-full bg-white text-black font-bold uppercase tracking-widest text-xs hover:bg-opacity-90 transition-all hover:scale-105 shadow-lg z-20 relative">
+    Order A Pack Now
+  </a>
+</section>
+
+<!-- ALL COKE PRODUCTS & ONLINE ORDER STORE SECTION -->
+<section class="order-section" id="store">
+  <div class="text-center max-w-2xl mx-auto mb-12">
+    <div class="eyebrow-tag justify-center">Official Product Lineup</div>
+    <h2 class="font-heading text-4xl md:text-5xl font-black uppercase tracking-tight text-white">Order All Coca-Cola Varieties</h2>
+    <p class="text-white/60 text-sm mt-3">From sleek mini cans to 2.25L Jumbo bottles, select your size or buy directly from official retail sources.</p>
+    
+    <!-- Filter Buttons -->
+    <div class="flex flex-wrap justify-center gap-3 mt-8" id="filter-buttons">
+      <button onclick="filterProducts('all')" class="filter-btn px-4 py-1.5 rounded-full border border-red-500/50 bg-red-600/20 text-white text-xs font-mono uppercase tracking-wider">All Products</button>
+      <button onclick="filterProducts('can')" class="filter-btn px-4 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/70 hover:text-white text-xs font-mono uppercase tracking-wider">Cans</button>
+      <button onclick="filterProducts('bottle')" class="filter-btn px-4 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/70 hover:text-white text-xs font-mono uppercase tracking-wider">Bottles</button>
+      <button onclick="filterProducts('jumbo')" class="filter-btn px-4 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/70 hover:text-white text-xs font-mono uppercase tracking-wider">Jumbo Packs</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto" id="product-grid">
+    <!-- Dynamic JS Rendered Products -->
+  </div>
+</section>
+
+<!-- 3D GALLERY -->
+<div class="gallery-container">
+  <div class="gallery-ring">
+    <div class="card"><img src="images/2 L.jfif"></div>
+    <div class="card"><img src="images/cans.jfif"></div>
+    <div class="card"><img src="images/1.5 L (1).jfif"></div>
+    <div class="card"><img src="images/500ml.jfif"></div>
+    <div class="card"><img src="images/1.0 L.jfif"></div>
+    <div class="card"><img src="images/2 L.jfif"></div>
+  </div>
+</div>
+
+<!-- ANATOMY OF A POUR -->
+<section class="pour-section" id="pour">
+  <div class="pour-pin">
+    <div class="pour-text">
+      <div class="eyebrow-tag">The Anatomy of a Pour</div>
+      <h2>What's Actually<br>In The Glass</h2>
+
+      <div class="pour-fact fact-stage active" data-stage="0">
+        <div class="fact-num">01 / Nucleation</div>
+        <p>Bubbles don't form randomly — they need microscopic rough points called nucleation sites on glass surfaces to burst out of liquid solution.</p>
+      </div>
+      <div class="pour-fact fact-stage" data-stage="1">
+        <div class="fact-num">02 / Pressure Release</div>
+        <p>Inside a sealed container, CO₂ sits at nearly 4 atmospheres of pressure. Opening it sparks a sudden pressure drop that drives carbonation up.</p>
+      </div>
+      <div class="pour-fact fact-stage" data-stage="2">
+        <div class="fact-num">03 / The Chain Reaction</div>
+        <p>As bubbles ascend, they absorb surrounding CO₂, growing progressively larger as they reach the surface to construct that crisp, refreshing head.</p>
+      </div>
+      <div class="pour-fact fact-stage" data-stage="3">
+        <div class="fact-num">04 / The Chemical Bite</div>
+        <p>That signature sensation on your tongue is carbonic acid stimulating sensory receptors — the true mechanical magic of ice-cold carbonation.</p>
+      </div>
+    </div>
+
+    <div class="glass-wrap">
+      <div class="glass-glow-bg" id="glass-glow"></div>
+      <svg class="glass-svg" viewBox="0 0 220 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="glass-clip">
+            <path d="M40 20 L180 20 L164 380 Q110 404 56 380 Z"/>
+          </clipPath>
+          <clipPath id="liquid-wave-clip">
+            <path id="wave-path" d="M 0 404 Q 50 404 100 404 T 200 404 L 200 420 L 0 420 Z" />
+          </clipPath>
+          <linearGradient id="liquid-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff7a3d"/>
+            <stop offset="35%" stop-color="#e30613"/>
+            <stop offset="100%" stop-color="#3d0302"/>
+          </linearGradient>
+        </defs>
+        <path d="M40 20 L180 20 L164 380 Q110 404 56 380 Z" fill="rgba(255,255,255,0.02)" stroke="rgba(246,236,217,.2)" stroke-width="2"/>
+        
+        <g clip-path="url(#glass-clip)">
+          <path id="liquid-wave" d="M 0 410 Q 50 410 100 410 T 220 410 L 220 430 L 0 430 Z" fill="url(#liquid-grad)"/>
+        </g>
+        
+        <path d="M40 20 L180 20 L164 380 Q110 404 56 380 Z" fill="none" stroke="rgba(256,256,256,.4)" stroke-width="2.5"/>
+        <path d="M48 24 L58 370" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <canvas class="bubble-canvas" id="bubble-canvas"></canvas>
+      <canvas class="droplet-canvas" id="droplet-canvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="timeline-section" id="timeline">
+  <div class="timeline-pin">
+    <div class="timeline-head">
+      <div class="eyebrow-tag">138 Years In The Making</div>
+      <h2>The Story So Far</h2>
+    </div>
+    <div class="timeline-track" id="timeline-track">
+      <div class="tl-card"><div class="tl-year">1886</div><h3>A Pharmacist's Formula</h3><p>Crafted in Atlanta by Dr. John Pemberton, the original syrup was combined with carbonated water to create a fountain drink unlike any other.</p></div>
+      <div class="tl-card"><div class="tl-year">1899</div><h3>Bottled Innovation</h3><p>Two pioneering entrepreneurs secured nationwide rights to bottle the drink, transitioning it from local counters to everywhere.</p></div>
+      <div class="tl-card"><div class="tl-year">1915</div><h3>The Contour Glass</h3><p>Designed to be recognizable even when broken in the dark, the iconic silhouette became a global symbol of design perfection.</p></div>
+      <div class="tl-card"><div class="tl-year">1955</div><h3>The Portable Can</h3><p>Modern steel cans made taking an ice-cold beverage on trips, adventures, and everywhere in between effortless.</p></div>
+      <div class="tl-card"><div class="tl-year">1982</div><h3>Zero-Sugar Era</h3><p>The introduction of diet and zero-sugar alternatives unlocked new daily rituals without losing the distinct signature taste.</p></div>
+      <div class="tl-card"><div class="tl-year">Today</div><h3>Worldwide Refreshment</h3><p>From a single copper pot to billions of moments shared across over 200 nations every single day.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-section" id="stats">
+  <div class="stats-intro"><h2>Refreshing The <em>World</em></h2></div>
+  <div class="stats-grid">
+    <div class="stat"><span class="stat-num" data-count="1.9" data-suffix="B+">0</span><span class="stat-label">Daily Servings</span></div>
+    <div class="stat"><span class="stat-num" data-count="200" data-suffix="+">0</span><span class="stat-label">Countries Active</span></div>
+    <div class="stat"><span class="stat-num" data-count="3.8" data-suffix=" atm">0</span><span class="stat-label">Bottle Pressure</span></div>
+    <div class="stat"><span class="stat-num" data-count="1886" data-suffix="">0</span><span class="stat-label">Founded</span></div>
+  </div>
+</section>
+
+<!-- SOUND LAB -->
+<section class="lab-section" id="lab">
+  <div class="eyebrow-tag">Interactive Audio</div>
+  <h2>The Sound Lab</h2>
+  <p class="sub"> dynamically synthesized via Web Audio API. Click a card below to trigger live audio waveforms.</p>
+
+  <div class="lab-grid">
+    <div class="lab-card" onclick="playBottlePop(this)">
+      <div class="icon">🍾</div>
+      <h3>Pop The Cap</h3>
+      <p>A fast exponential pitch-down sine sweep coupled with high-frequency noise dispersion.</p>
+      <div class="wave" data-wave></div>
+    </div>
+    <div class="lab-card" onclick="playPourSound(this)">
+      <div class="icon">🥤</div>
+      <h3>Pour The Soda</h3>
+      <p>Continuous dynamic white noise modulated by a climbing resonant band-pass filter.</p>
+      <div class="wave" data-wave></div>
+    </div>
+    <div class="lab-card" onclick="playIceDrop(this)">
+      <div class="icon">🧊</div>
+      <h3>Ice Clink</h3>
+      <p>A fast-decaying high triangle frequency wave simulating glass impact and fluid splash.</p>
+      <div class="wave" data-wave></div>
+    </div>
+  </div>
+
+  <button class="fizz-toggle" id="fizz-toggle">
+    <span class="dot"></span><span id="fizz-label">Toggle Continuous Ambient Fizz</span>
+  </button>
+</section>
+
+<!-- MARQUEE -->
+<section class="marquee-section">
+  <div class="marquee-track">
+    <span>Ice Cold — Ultra Fizz — Real Magic — Est. 1886 — </span>
+    <span>Ice Cold — Ultra Fizz — Real Magic — Est. 1886 — </span>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="eyebrow-tag">The Final Pour</div>
+  <h2>Taste The Magic</h2>
+  <p>Engineered for ultimate sensory pleasure. Cold, crisp, and timeless.</p>
+  <button onclick="window.location.href='#store'">Order Your Coke Now</button>
+</section>
+
+<footer>© Coca‑Cola Experience — Concept Design</footer>
+
+<!-- JAVASCRIPT LOGIC -->
+<script>
+/* COCA-COLA PRODUCTS DATA SET */
+const cokeProducts = [
+  {
+    id: 'coke-can-12pack',
+    name: 'Coca-Cola Classic Cans (12-Pack)',
+    category: 'can',
+    size: '12 fl oz / 355 ml Cans',
+    price: 8.42,
+    image: 'images/cans.jfif',
+    externalUrl: 'https://www.walmart.com/ip/Coca-Cola-Soda-Pop-Fridge-Pack-Cans-12-fl-oz-12-Pack/10535216'
+  },
+  {
+    id: 'coke-zero-can',
+    name: 'Coca-Cola Zero Sugar Cans (12-Pack)',
+    category: 'can',
+    size: '12 fl oz / 355 ml Cans',
+    price: 8.42,
+    image: 'https://images.unsplash.com/photo-1554866585-cd94860890b7?w=500&auto=format&fit=crop&q=80',
+    externalUrl: 'https://www.walmart.com/ip/Coca-Cola-Zero-Cola-12-fl-oz-12-pack/10291651?adsRedirect=true'
+  },
+  {
+    id: 'coke-bottle-500ml',
+    name: 'Coca-Cola Bottle (500ml / 20oz)',
+    category: 'bottle',
+    size: '500ml Personal Bottle',
+    price: 2.48,
+    image: 'images/500ml.jfif',
+    externalUrl: 'https://www.walmart.com/ip/Coca-Cola-Cola-20-fl-oz/22790215?classType=VARIANT&from=/search'
+  },
+  {
+    id: 'coke-bottle-1L',
+    name: 'Coca-Cola Bottle (1.0 Litre)',
+    category: 'bottle',
+    size: '1.0 Litre Bottle',
+    price: 2.15,
+    image: 'images/1.0 L.jfif',
+    externalUrl: 'https://www.walmart.com/ip/Coca-Cola-Soda-Pop-1-Liter-Bottle/55322418'
+  },
+  {
+    id: 'coke-bottle-15L',
+    name: 'Coca-Cola Bottle (1.5 Litre)',
+    category: 'bottle',
+    size: '1.5 Litre Sharing Bottle',
+    price: 2.75,
+    image: 'images/1.5 L (1).jfif',
+    externalUrl: 'https://www.walmart.com/ip/Coca-Cola-Soda-Pop-1-25-Liters-Bottle/17670814'
+  },
+  {
+    id: 'coke-jumbo-2L',
+    name: 'Coca-Cola Jumbo Bottle (2 Litres / 2.25L)',
+    category: 'jumbo',
+    size: '2 Litre Jumbo Bottle',
+    price: 2.97,
+    image: 'images/2 L.jfif',
+    externalUrl: 'https://www.walmart.com/ip/Coca-Cola-Soda-Pop-2-Liters-Bottle/16618684'
+  }
+];
+
+let cart = [];
+
+/* RENDER STORE PRODUCTS */
+function renderProducts(items) {
+  const grid = document.getElementById('product-grid');
+  grid.innerHTML = items.map(item => `
+    <div class="product-card">
+      <div>
+        <div class="h-44 flex items-center justify-center p-4 bg-black/40 rounded-lg mb-4">
+          <img src="${item.image}" alt="${item.name}" class="max-h-full object-contain filter drop-shadow-[0_10px_15px_rgba(227,6,19,0.3)]">
+        </div>
+        <span class="product-tag">${item.size}</span>
+        <h3 class="font-heading text-lg font-bold text-white mt-2 mb-1">${item.name}</h3>
+        <p class="text-xs text-white/50 mb-4">Ice-cold carbonated beverage with iconic flavor.</p>
+      </div>
+      <div>
+        <div class="flex justify-between items-center mb-4">
+          <span class="font-mono text-lg font-bold text-red-500">$${item.price.toFixed(2)}</span>
+          <a href="${item.externalUrl}" target="_blank" class="text-xs font-mono text-white/60 underline hover:text-white">
+            Official Link ↗
+          </a>
+        </div>
+        <button onclick="addToCart('${item.id}')" class="w-full py-2.5 bg-white/10 hover:bg-red-600 text-white font-mono text-xs font-bold uppercase tracking-wider rounded transition-all">
+          + Add To Order
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterProducts(cat) {
+  const buttons = document.querySelectorAll('.filter-btn');
+  buttons.forEach(btn => btn.className = 'filter-btn px-4 py-1.5 rounded-full border border-white/10 bg-white/5 text-white/70 hover:text-white text-xs font-mono uppercase tracking-wider');
+  event.target.className = 'filter-btn px-4 py-1.5 rounded-full border border-red-500/50 bg-red-600/20 text-white text-xs font-mono uppercase tracking-wider';
+
+  if (cat === 'all') renderProducts(cokeProducts);
+  else renderProducts(cokeProducts.filter(p => p.category === cat));
+}
+
+/* CART LOGIC */
+function addToCart(id) {
+  const product = cokeProducts.find(p => p.id === id);
+  const existing = cart.find(item => item.id === id);
+  if (existing) {
+    existing.qty++;
+  } else {
+    cart.push({ ...product, qty: 1 });
+  }
+  updateCart();
+  toggleCart(true);
+}
+
+function updateCart() {
+  const cartItemsEl = document.getElementById('cart-items');
+  const cartCountEl = document.getElementById('cart-count');
+  const cartTotalEl = document.getElementById('cart-total');
+
+  const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+  cartCountEl.innerText = totalQty;
+  cartTotalEl.innerText = `$${totalPrice.toFixed(2)}`;
+  document.getElementById('modal-total').innerText = `$${totalPrice.toFixed(2)}`;
+
+  if (cart.length === 0) {
+    cartItemsEl.innerHTML = '<p class="text-white/40 text-sm italic py-8 text-center">Your cart is empty. Add some ice-cold Coca-Cola products!</p>';
+    return;
+  }
+
+  cartItemsEl.innerHTML = cart.map(item => `
+    <div class="flex items-center justify-between bg-white/5 p-3 rounded-lg border border-white/10">
+      <div>
+        <h4 class="text-xs font-bold text-white">${item.name}</h4>
+        <span class="text-[10px] font-mono text-white/50">$${item.price.toFixed(2)} each</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="changeQty('${item.id}', -1)" class="w-6 h-6 bg-white/10 text-white rounded flex items-center justify-center font-mono">-</button>
+        <span class="text-xs font-mono font-bold text-white">${item.qty}</span>
+        <button onclick="changeQty('${item.id}', 1)" class="w-6 h-6 bg-white/10 text-white rounded flex items-center justify-center font-mono">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function changeQty(id, delta) {
+  const item = cart.find(i => i.id === id);
+  if (item) {
+    item.qty += delta;
+    if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+  }
+  updateCart();
+}
+
+function toggleCart(forceOpen = false) {
+  const drawer = document.getElementById('cart-drawer');
+  if (forceOpen) drawer.classList.add('open');
+  else drawer.classList.toggle('open');
+}
+
+function openCheckout() {
+  if (cart.length === 0) {
+    alert("Please add items to your cart first!");
+    return;
+  }
+  toggleCart(false);
+  document.getElementById('checkout-modal').classList.add('open');
+}
+
+function closeCheckout() {
+  document.getElementById('checkout-modal').classList.remove('open');
+}
+
+function handleCheckout(e) {
+  e.preventDefault();
+  alert("🎉 Order placed successfully! Your ice-cold Coca-Cola products are on their way!");
+  cart = [];
+  updateCart();
+  closeCheckout();
+}
+
+/* INITIALIZE GSAP & PAGE LOGIC */
+gsap.registerPlugin(ScrollTrigger);
+
+window.addEventListener('load', () => {
+  document.getElementById('preloader').classList.add('hide');
+  initHeroAnim();
+  renderProducts(cokeProducts);
+});
+
+/* Scroll Progress */
+window.addEventListener('scroll', () => {
+  const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = (window.scrollY / totalHeight) * 100;
+  document.getElementById('scroll-progress').style.width = progress + '%';
+});
+
+function initHeroAnim(){
+  gsap.to('.hero-title .row span', { y: 0, duration: 1.2, ease: 'power4.out', stagger: 0.15, delay: .2 });
+  gsap.to('.hero-sub', { opacity: 1, duration: 1, delay: 1 });
+}
+
+const heroSec = document.getElementById('hero-sec');
+const heroContent = document.getElementById('hero-content');
+heroSec.addEventListener('mousemove', (e) => {
+  const x = (e.clientX / window.innerWidth - 0.5) * 20;
+  const y = (e.clientY / window.innerHeight - 0.5) * 20;
+  gsap.to(heroContent, { transform: `rotateY(${x}deg) rotateX(${-y}deg)`, duration: 0.5, ease: 'power1.out' });
+});
+
+/* Hero Particle Canvas */
+(function heroCanvas(){
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, bubbles = [];
+  function resize(){ w = canvas.width = canvas.offsetWidth; h = canvas.height = canvas.offsetHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  function spawn(){
+    bubbles.push({
+      x: Math.random() * w, y: h + 20,
+      r: 1.5 + Math.random() * 4,
+      s: .5 + Math.random() * 1.2,
+      o: .2 + Math.random() * .5
+    });
+  }
+  for(let i = 0; i < 70; i++){ spawn(); bubbles[bubbles.length-1].y = Math.random() * h; }
+
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    const grad = ctx.createRadialGradient(w*0.5, h*0.5, 0, w*0.5, h*0.5, Math.max(w,h)*0.55);
+    grad.addColorStop(0, 'rgba(227,6,19,.18)');
+    grad.addColorStop(1, 'rgba(7,4,3,0)');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,w,h);
+
+    bubbles.forEach(b => {
+      b.y -= b.s;
+      if(b.y < -10){ b.y = h + 10; b.x = Math.random() * w; }
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255, 150, 100, ${b.o})`;
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* CAN ANIMATION LOGIC */
+(function initCanSection() {
+  const can = document.getElementById('can');
+
+  gsap.to(can, {
+    scrollTrigger: {
+      trigger: "#can-hero",
+      start: "top top",
+      end: "bottom top",
+      scrub: 1,
+    },
+    rotateY: 360,
+    rotateX: 15,
+    y: 120,
+    scale: 1.1,
+    ease: "power1.inOut"
+  });
+
+  gsap.to("#heroTitle", {
+    scrollTrigger: {
+      trigger: "#can-hero",
+      start: "top top",
+      end: "bottom top",
+      scrub: 0.5,
+    },
+    y: -100,
+    opacity: 0.2
+  });
+
+  /* Fizzy Bubble Canvas Particle System */
+  const canvas = document.getElementById('fizzCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+  let mouse = { x: width / 2, y: height / 2 };
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+
+  class Bubble {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + Math.random() * 50;
+      this.radius = Math.random() * 3 + 1;
+      this.speedY = Math.random() * 1.5 + 0.5;
+      this.speedX = (Math.random() - 0.5) * 0.5;
+      this.alpha = Math.random() * 0.6 + 0.2;
+    }
+    update() {
+      this.y -= this.speedY;
+      this.x += this.speedX;
+      const dx = mouse.x - this.x;
+      const dy = mouse.y - this.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 100) {
+        this.x -= (dx / dist) * 2;
+        this.y -= (dy / dist) * 2;
+      }
+      if (this.y < -10) this.reset();
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  const bubbles = Array.from({ length: 70 }, () => new Bubble());
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    bubbles.forEach(bubble => {
+      bubble.update();
+      bubble.draw();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* 3D GALLERY ANIMATION */
+(function gallery3D() {
+  const cards = document.querySelectorAll(".card");
+  const total = cards.length;
+  const angle = 360 / total;
+
+  cards.forEach((card, i) => {
+    const rotateY = angle * i;
+    card.style.transform = `rotateY(${rotateY}deg) translateZ(400px)`;
+  });
+
+  let currentRotation = 0;
+  function animate() {
+    currentRotation += 0.2;
+    const ring = document.querySelector(".gallery-ring");
+    if(ring) ring.style.transform = `rotateY(${currentRotation}deg)`;
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* POUR SECTION */
+(function pourSection(){
+  const wave = document.getElementById('liquid-wave');
+  const stages = gsap.utils.toArray('.pour-fact');
+  const glassGlow = document.getElementById('glass-glow');
+  let waveOffset = 0;
+  let currentY = 410;
+  let targetY = 410;
+
+  ScrollTrigger.create({
+    trigger: '.pour-section',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: 0.3,
+    onUpdate(self){
+      const p = self.progress;
+      targetY = gsap.utils.interpolate(410, 30, p);
+      glassGlow.style.opacity = p * 1.2;
+
+      const stageIdx = Math.min(3, Math.floor(p * 4));
+      stages.forEach((el, i) => el.classList.toggle('active', i === stageIdx));
+    }
+  });
+
+  function renderWave(){
+    currentY += (targetY - currentY) * 0.1;
+    waveOffset += 0.08;
+    const waveAmp = (targetY > 35 && targetY < 400) ? 6 : 1;
+    const x1 = Math.sin(waveOffset) * waveAmp;
+    const x2 = Math.cos(waveOffset) * waveAmp;
+
+    const path = `M 0 ${currentY + x1} Q 50 ${currentY - waveAmp + x2} 100 ${currentY + x1} T 220 ${currentY + x2} L 220 430 L 0 430 Z`;
+    wave.setAttribute('d', path);
+    requestAnimationFrame(renderWave);
+  }
+  renderWave();
+
+  const bc = document.getElementById('bubble-canvas');
+  const bctx = bc.getContext('2d');
+  let bw, bh, parts = [];
+  function resize(){ bw = bc.width = bc.offsetWidth; bh = bc.height = bc.offsetHeight; }
+  window.addEventListener('resize', resize); resize();
+  
+  for(let i = 0; i < 50; i++){
+    parts.push({ x: bw * 0.3 + Math.random() * bw * 0.4, y: Math.random() * bh, r: .8 + Math.random() * 2.2, s: .6 + Math.random() * 1.5 });
+  }
+
+  function drawBubbles(){
+    bctx.clearRect(0,0,bw,bh);
+    const fillRatio = 1 - ((currentY - 30) / (410 - 30));
+    parts.forEach(p => {
+      p.y -= p.s;
+      if(p.y < bh * (1 - fillRatio)) p.y = bh;
+      bctx.beginPath();
+      bctx.fillStyle = 'rgba(255, 230, 200, 0.7)';
+      bctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      bctx.fill();
+    });
+    requestAnimationFrame(drawBubbles);
+  }
+  drawBubbles();
+
+  const dc = document.getElementById('droplet-canvas');
+  const dctx = dc.getContext('2d');
+  let drops = [];
+  function resizeD(){ dc.width = dc.offsetWidth; dc.height = dc.offsetHeight; }
+  window.addEventListener('resize', resizeD); resizeD();
+
+  for(let i=0; i<25; i++){
+    drops.push({ x: dc.width*0.32 + Math.random()*dc.width*0.36, y: Math.random()*dc.height, r: 1 + Math.random()*2.5, s: 0.1 + Math.random()*0.3 });
+  }
+
+  function drawDroplets(){
+    dctx.clearRect(0,0,dc.width,dc.height);
+    const fillRatio = 1 - ((currentY - 30) / (410 - 30));
+    if(fillRatio > 0.15) {
+      drops.forEach(d => {
+        d.y += d.s;
+        if(d.y > dc.height * 0.88) d.y = dc.height * (1 - fillRatio);
+        dctx.beginPath();
+        dctx.fillStyle = 'rgba(255,255,255,0.35)';
+        dctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        dctx.fill();
+      });
+    }
+    requestAnimationFrame(drawDroplets);
+  }
+  drawDroplets();
+})();
+
+/* HORIZONTAL TIMELINE */
+(function timeline(){
+  const track = document.getElementById('timeline-track');
+  ScrollTrigger.create({
+    trigger: '.timeline-section',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: 0.5,
+    onUpdate(self){
+      const maxScroll = track.scrollWidth - window.innerWidth + (window.innerWidth * 0.08 * 2);
+      gsap.set(track, { x: -maxScroll * self.progress });
+    }
+  });
+})();
+
+/* STAT COUNTERS */
+(function stats(){
+  document.querySelectorAll('.stat-num').forEach(el => {
+    const target = parseFloat(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const isDecimal = String(el.dataset.count).includes('.');
+    ScrollTrigger.create({
+      trigger: el, start: 'top 85%', once: true,
+      onEnter(){
+        gsap.to({val:0}, {
+          val: target, duration: 1.8, ease:'power3.out',
+          onUpdate: function(){
+            const v = this.targets()[0].val;
+            el.textContent = (isDecimal ? v.toFixed(1) : Math.round(v)) + suffix;
+          }
+        });
+      }
+    });
+  });
+})();
+
+/* WEB AUDIO SFX ENGINE */
+let audioCtx = null, analyser = null, fizzGainNode = null, isFizzPlaying = false;
+
+function initAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  if(!analyser){
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    analyser.connect(audioCtx.destination);
+  }
+}
+
+function ensureWaveBars(el){
+  if(el && el.children.length === 0){
+    for(let i=0; i<14; i++){ const b = document.createElement('i'); el.appendChild(b); }
+  }
+}
+
+function animateWave(el){
+  if(!el) return;
+  ensureWaveBars(el);
+  const bars = el.children;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  let frames = 0;
+  function loop(){
+    analyser.getByteFrequencyData(data);
+    for(let i=0; i<bars.length; i++){
+      const v = data[i*2] || 0;
+      bars[i].style.height = Math.max(3, (v/255) * 32) + 'px';
+    }
+    frames++;
+    if(frames < 75) requestAnimationFrame(loop);
+    else for(let i=0; i<bars.length; i++) bars[i].style.height = '3px';
+  }
+  loop();
+}
+
+function connectToAnalyser(node){ node.connect(analyser); }
+
+function playBottlePop(cardEl){
+  initAudio();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 0.09);
+  gain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.09);
+  osc.connect(gain); connectToAnalyser(gain);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.09);
+  playHiss(0.18, 0.35);
+  if(cardEl) animateWave(cardEl.querySelector('[data-wave]'));
+}
+
+function playHiss(duration, volume){
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i=0; i<bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 3200;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  noise.connect(filter); filter.connect(gain); connectToAnalyser(gain);
+  noise.start();
+}
+
+function playPourSound(cardEl){
+  initAudio();
+  const duration = 2.6;
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i=0; i<bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(700, audioCtx.currentTime);
+  filter.frequency.linearRampToValueAtTime(2400, audioCtx.currentTime + duration);
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.55, audioCtx.currentTime + 0.3);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  noise.connect(filter); filter.connect(gain); connectToAnalyser(gain);
+  noise.start();
+  if(cardEl) animateWave(cardEl.querySelector('[data-wave]'));
+}
+
+function playIceDrop(cardEl){
+  initAudio();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(2900, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1100, audioCtx.currentTime + 0.12);
+  gain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+  osc.connect(gain); connectToAnalyser(gain);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+  setTimeout(() => playHiss(0.22, 0.45), 35);
+  if(cardEl && cardEl.querySelector) animateWave(cardEl.querySelector('[data-wave]'));
+}
+
+document.getElementById('fizz-toggle').addEventListener('click', function(){
+  initAudio();
+  if(!isFizzPlaying){
+    const bufferSize = audioCtx.sampleRate * 2;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0; i<bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const fizzNoise = audioCtx.createBufferSource(); fizzNoise.buffer = buffer; fizzNoise.loop = true;
+    const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 4800; filter.Q.value = 3;
+    fizzGainNode = audioCtx.createGain();
+    fizzGainNode.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    fizzNoise.connect(filter); filter.connect(fizzGainNode); connectToAnalyser(fizzGainNode);
+    fizzNoise.start();
+    isFizzPlaying = true;
+    this.classList.add('on');
+    document.getElementById('fizz-label').innerText = 'Fizz Playing';
+  } else {
+    if(fizzGainNode) fizzGainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+    isFizzPlaying = false;
+    this.classList.remove('on');
+    document.getElementById('fizz-label').innerText = 'Toggle Continuous Ambient Fizz';
+  }
+});
+</script>
+</body>
+</html>
